@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מרוץ המעבדה המעריכית - שאלון 472</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f4f8; color: #1e293b; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; }
+        .container { background: white; padding: 30px; border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); max-width: 650px; width: 92%; text-align: center; }
+        h1 { color: #0f172a; margin-bottom: 8px; }
+        .subtitle { color: #64748b; margin-bottom: 20px; font-size: 0.95em; }
+        .stats { display: flex; justify-content: space-between; background: #e2e8f0; padding: 12px 20px; border-radius: 8px; margin-bottom: 20px; font-weight: bold; }
+        .question-box { font-size: 1.2em; margin-bottom: 20px; line-height: 1.6; background: #f8fafc; padding: 22px; border-radius: 10px; border-right: 5px solid #3b82f6; min-height: 60px; }
+        .options { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        button { background-color: #3b82f6; color: white; border: none; padding: 15px; font-size: 1.1em; border-radius: 8px; cursor: pointer; transition: 0.2s; font-weight: 500; }
+        button:hover { background-color: #2563eb; }
+        button:disabled { opacity: 0.85; cursor: default; }
+        .feedback { margin-top: 20px; font-weight: bold; font-size: 1.05em; min-height: 45px; line-height: 1.4; }
+        .correct { color: #16a34a; }
+        .wrong { color: #dc2626; }
+        .hidden { display: none; }
+        .next-btn { background-color: #0f172a; margin-top: 15px; width: 100%; }
+        .next-btn:hover { background-color: #334155; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h1>🧪 מרוץ המעבדה המעריכית</h1>
+    <div class="subtitle">שאלון 472 | שאלות דינמיות עם מספרים מתחלפים בכל משחק</div>
+    <div id="game-screen">
+        <div class="stats">
+            <span>שאלה: <span id="q-num">1</span>/10</span>
+            <span>ניקוד: <span id="score">0</span></span>
+        </div>
+        <div class="question-box" id="question-text">טוען שאלה...</div>
+        <div class="options" id="options-container"></div>
+        <div class="feedback" id="feedback"></div>
+        <button id="next-btn" class="next-btn hidden" onclick="nextQuestion()">לשאלה הבאה ⬅️</button>
+    </div>
+    <div id="end-screen" class="hidden">
+        <h2>כל הכבוד! סיימת את המרוץ! 🏆</h2>
+        <p style="font-size: 1.4em; font-weight: bold;">הציון הסופי שלך: <span id="final-score"></span> מתוך 100</p>
+        <p style="color: #475569; margin-bottom: 20px;">לחיצה על הכפתור תייצר סבב חדש לחלוטין עם מספרים שונים!</p>
+        <button onclick="startGame()">התחל משחק חדש עם מספרים חדשים 🔄</button>
+    </div>
+</div>
+
+<script>
+    function randInt(min, max) {
+        return Math.floor(Math.random() * (max - min + 1)) + min;
+    }
+
+    function shuffle(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            var j = Math.floor(Math.random() * (i + 1));
+            var temp = array[i];
+            array[i] = array[j];
+            array[j] = temp;
+        }
+        return array;
+    }
+
+    function generateQuestions() {
+        var qs = [];
+
+        // 1
+        var p1 = randInt(4, 35);
+        var q1 = (1 + p1 / 100).toFixed(2);
+        qs.push({
+            q: "אוכלוסיית חיידקים גדלה ב-" + p1 + "% בכל שעה. מהו מקדם הגדילה (q)?",
+            correct: q1,
+            wrongs: [(p1 / 100).toFixed(2), String(p1), (1 - p1 / 100).toFixed(2)],
+            exp: "גדילה של " + p1 + "% משמעותה 100% + " + p1 + "% = " + (100 + p1) + "%, כלומר q = " + q1 + "."
+        });
+
+        // 2
+        var p2 = randInt(5, 30);
+        var q2 = (1 - p2 / 100).toFixed(2);
+        qs.push({
+            q: "מחיר של מחשב יורד ב-" + p2 + "% בכל שנה. מהו מקדם הדעיכה (q)?",
+            correct: q2,
+            wrongs: [(p2 / 100).toFixed(2), (1 + p2 / 100).toFixed(2), String(100 - p2)],
+            exp: "ירידה של " + p2 + "% משמעותה שנשארים " + (100 - p2) + "% מהערך, כלומר q = " + q2 + "."
+        });
+
+        // 3
+        var init3 = randInt(2, 9) * 100;
+        var p3 = [10, 20, 25, 50][randInt(0, 3)];
+        var t3 = randInt(2, 3);
+        var res3 = +(init3 * Math.pow(1 + p3 / 100, t3)).toFixed(2);
+        qs.push({
+            q: "הופקדו בבנק " + init3 + " ש\"ח בריבית שנתית של " + p3 + "%. כמה כסף יהיה בחשבון לאחר " + t3 + " שנים?",
+            correct: res3 + " ש\"ח",
+            wrongs: [
+                +(init3 * (1 + (p3 / 100) * t3)).toFixed(2) + " ש\"ח",
+                +(init3 * Math.pow(p3 / 100, t3)).toFixed(2) + " ש\"ח",
+                +(init3 * Math.pow(1 - p3 / 100, t3)).toFixed(2) + " ש\"ח"
+            ],
+            exp: "נציב בנוסחה: " + init3 + " כפול " + (1 + p3 / 100) + " בחזקת " + t3 + " = " + res3 + "."
+        });
+
+        // 4
+        var init4 = randInt(4, 12) * 100;
+        var p4 = [10, 20, 25, 50][randInt(0, 3)];
+        var t4 = randInt(2, 3);
+        var res4 = +(init4 * Math.pow(1 - p4 / 100, t4)).toFixed(2);
+        qs.push({
+            q: "בתחילת ניסוי היו " + init4 + " גרם חומר רדיואקטיבי. בכל יום הכמות קטנה ב-" + p4 + "%. כמה גרם יישארו אחרי " + t4 + " ימים?",
+            correct: res4 + " גרם",
+            wrongs: [
+                +(init4 - init4 * (p4 / 100) * t4).toFixed(2) + " גרם",
+                +(init4 * Math.pow(p4 / 100, t4)).toFixed(2) + " גרם",
+                +(init4 * Math.pow(1 + p4 / 100, t4)).toFixed(2) + " גרם"
+            ],
+            exp: "מקדם הדעיכה הוא " + (1 - p4 / 100) + ". נחשב: " + init4 + " כפול " + (1 - p4 / 100) + " בחזקת " + t4 + " = " + res4 + " גרם."
+        });
+
+        // 5
+        var init5 = randInt(3, 15) * 100;
+        var p5 = randInt(3, 18);
+        var q5 = (1 + p5 / 100).toFixed(2);
+        qs.push({
+            q: "הנוסחה המתארת אוכלוסיית עיר היא f(t) = " + init5 + " · " + q5 + "^t (t בשנים). בכמה אחוזים גדלה האוכלוסייה בכל שנה?",
+            correct: p5 + "%",
+            wrongs: [q5 + "%", (p5 * 10) + "%", (100 + p5) + "%"],
+            exp: "מקדם הגדילה הוא " + q5 + ", ולכן התוספת השנתית מעל 1 היא " + (p5 / 100).toFixed(2) + " שהם " + p5 + "%."
+        });
+
+        // 6
+        var init6 = randInt(5, 20) * 50;
+        var p6 = randInt(4, 22);
+        var q6 = (1 - p6 / 100).toFixed(2);
+        qs.push({
+            q: "ערך מכונה מתואר על ידי f(t) = " + init6 + " · " + q6 + "^t (t בשנים). בכמה אחוזים יורד ערך המכונה מדי שנה?",
+            correct: p6 + "%",
+            wrongs: [(100 - p6) + "%", q6 + "%", (p6 / 10).toFixed(1) + "%"],
+            exp: "1 פחות " + q6 + " שווה " + (p6 / 100).toFixed(2) + ", כלומר ירידה של " + p6 + "% בכל שנה."
+        });
+
+        // 7
+        var init7 = randInt(2, 8) * 100;
+        var q7 = [1.1, 1.2, 0.8, 0.9][randInt(0, 3)];
+        var t7 = 2;
+        var final7 = +(init7 * Math.pow(q7, t7)).toFixed(2);
+        var verb7 = q7 > 1 ? "גדל" : "קטן";
+        var pct7 = Math.round(Math.abs(q7 - 1) * 100);
+        qs.push({
+            q: "מספר המנויים באתר " + verb7 + " ב-" + pct7 + "% בכל חודש. לאחר " + t7 + " חודשים היו באתר " + final7 + " מנויים. כמה מנויים היו בהתחלה?",
+            correct: String(init7),
+            wrongs: [
+                String(+(final7 * Math.pow(q7, t7)).toFixed(0)),
+                String(+(final7 / q7).toFixed(0)),
+                String(init7 + 50)
+            ],
+            exp: "נחלק במקדם השינוי בחזקת הזמן: " + final7 + " חלקי (" + q7 + "^" + t7 + ") = " + init7 + "."
+        });
+
+        // 8
+        var halfLife = randInt(2, 6);
+        var steps8 = randInt(2, 4);
+        var totalTime8 = halfLife * steps8;
+        var init8 = Math.pow(2, steps8) * randInt(10, 30);
+        var final8 = init8 / Math.pow(2, steps8);
+        qs.push({
+            q: "זמן מחצית החיים של חומר הוא " + halfLife + " שעות. אם התחלנו עם " + init8 + " גרם, כמה גרם יישארו אחרי " + totalTime8 + " שעות?",
+            correct: final8 + " גרם",
+            wrongs: [
+                (init8 / 2) + " גרם",
+                Math.round(init8 / steps8) + " גרם",
+                (final8 / 2) + " גרם"
+            ],
+            exp: "ב-" + totalTime8 + " שעות יש " + steps8 + " מחזורי מחצית חיים. נחלק ב-2 בחזקת " + steps8 + " ונקבל " + final8 + " גרם."
+        });
+
+        // 9
+        var p9 = [15, 20, 25, 30][randInt(0, 3)];
+        var q9 = 1 - p9 / 100;
+        var ansT = 1;
+        while (Math.pow(q9, ansT) >= 0.5) { ansT++; }
+        qs.push({
+            q: "כמות חומר יורדת ב-" + p9 + "% בכל שעה. אחרי כמה שעות שלמות תישאר לראשונה פחות ממחצית הכמות ההתחלתית?",
+            correct: ansT + " שעות",
+            wrongs: [(ansT - 1) + " שעות", (ansT + 1) + " שעות", (ansT + 2) + " שעות"],
+            exp: q9.toFixed(2) + "^" + (ansT - 1) + " = " + Math.pow(q9, ansT - 1).toFixed(3) + " (עדיין מעל 0.5), ואילו בחזקת " + ansT + " מקבלים " + Math.pow(q9, ansT).toFixed(3) + "."
+        });
+
+        // 10
+        var p10 = [10, 20, 30, 40][randInt(0, 3)];
+        var netDrop = (p10 * p10) / 100;
+        qs.push({
+            q: "ערך מניה עלה ב-" + p10 + "% בשנה הראשונה, וירד ב-" + p10 + "% בשנה השנייה. מה מצבה בסוף השנה השנייה ביחס להתחלה?",
+            correct: "נמוך ב-" + netDrop + "%",
+            wrongs: ["חזר בדיוק לאותו ערך", "גבוה ב-" + netDrop + "%", "נמוך ב-" + p10 + "%"],
+            exp: "(1 + " + (p10 / 100) + ") · (1 - " + (p10 / 100) + ") = " + (1 - netDrop / 100).toFixed(2) + ", כלומר ירידה כוללת של " + netDrop + "%."
+        });
+
+        return qs.map(function(item) {
+            var allOpts = shuffle([item.correct].concat(item.wrongs));
+            return {
+                q: item.q,
+                options: allOpts,
+                answer: allOpts.indexOf(item.correct),
+                exp: item.exp
+            };
+        });
+    }
+
+    var questions = [];
+    var currentQ = 0;
+    var score = 0;
+
+    function startGame() {
+        questions = generateQuestions();
+        currentQ = 0;
+        score = 0;
+        document.getElementById('game-screen').classList.remove('hidden');
+        document.getElementById('end-screen').classList.add('hidden');
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        document.getElementById('feedback').textContent = '';
+        document.getElementById('next-btn').classList.add('hidden');
+        document.getElementById('q-num').textContent = currentQ + 1;
+        document.getElementById('score').textContent = score;
+        var qData = questions[currentQ];
+        document.getElementById('question-text').textContent = qData.q;
+        var optionsDiv = document.getElementById('options-container');
+        optionsDiv.innerHTML = '';
+        qData.options.forEach(function(opt, index) {
+            var btn = document.createElement('button');
+            btn.textContent = opt;
+            btn.onclick = function() { checkAnswer(index, btn); };
+            optionsDiv.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(selected, clickedBtn) {
+        var buttons = document.querySelectorAll('#options-container button');
+        buttons.forEach(function(b) { b.disabled = true; });
+        var qData = questions[currentQ];
+        var feedbackEl = document.getElementById('feedback');
+
+        if (selected === qData.answer) {
+            score += 10;
+            clickedBtn.style.backgroundColor = '#16a34a';
+            document.getElementById('score').textContent = score;
+            feedbackEl.textContent = "נכון מאוד! " + qData.exp;
+            feedbackEl.className = "feedback correct";
+        } else {
+            clickedBtn.style.backgroundColor = '#dc2626';
+            buttons[qData.answer].style.backgroundColor = '#16a34a';
+            feedbackEl.textContent = "לא מדויק. " + qData.exp;
+            feedbackEl.className = "feedback wrong";
+        }
+        document.getElementById('next-btn').classList.remove('hidden');
+    }
+
+    function nextQuestion() {
+        currentQ++;
+        if (currentQ < questions.length) {
+            loadQuestion();
+        } else {
+            document.getElementById('game-screen').classList.add('hidden');
+            document.getElementById('end-screen').classList.remove('hidden');
+            document.getElementById('final-score').textContent = score;
+        }
+    }
+
+    window.onload = startGame;
+</script>
+</body>
+</html>

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>סימולטור מעבדה: גדילה ודעיכה מעריכית</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f1f5f9; color: #0f172a; margin: 0; padding: 20px; display: flex; justify-content: center; }
+        .app { background: white; max-width: 900px; width: 100%; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.08); padding: 28px; }
+        h1 { margin-top: 0; color: #1e3a8a; text-align: center; }
+        .subtitle { text-align: center; color: #64748b; margin-bottom: 24px; }
+        .controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; background: #f8fafc; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 20px; }
+        .control-group { display: flex; flex-direction: column; gap: 6px; }
+        label { font-weight: bold; font-size: 0.95em; color: #334155; }
+        input, select { padding: 10px; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 1em; }
+        .formula-banner { background: #eff6ff; border-right: 5px solid #2563eb; padding: 14px 20px; border-radius: 8px; font-size: 1.2em; font-weight: bold; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; }
+        .formula-math { direction: ltr; font-family: 'Courier New', monospace; font-size: 1.25em; color: #1d4ed8; }
+        .actions { display: flex; gap: 12px; justify-content: center; margin-bottom: 24px; flex-wrap: wrap; }
+        button { padding: 12px 22px; font-size: 1em; font-weight: bold; border: none; border-radius: 8px; cursor: pointer; transition: 0.2s; }
+        .btn-step { background: #2563eb; color: white; }
+        .btn-step:hover { background: #1d4ed8; }
+        .btn-all { background: #0d9488; color: white; }
+        .btn-all:hover { background: #0f766e; }
+        .btn-reset { background: #e2e8f0; color: #334155; }
+        .btn-reset:hover { background: #cbd5e1; }
+        .visual-area { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; }
+        @media (max-width: 720px) { .visual-area { grid-template-columns: 1fr; } }
+        .chart-box { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; display: flex; flex-direction: column; justify-content: flex-end; min-height: 280px; }
+        .bars { display: flex; align-items: flex-end; gap: 8px; height: 220px; padding-top: 25px; border-bottom: 2px solid #94a3b8; overflow-x: auto; }
+        .bar-wrapper { flex: 1; min-width: 32px; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; }
+        .bar { width: 100%; max-width: 42px; background: #3b82f6; border-radius: 6px 6px 0 0; transition: height 0.4s ease; position: relative; }
+        .bar.decay { background: #f59e0b; }
+        .bar-val { font-size: 0.75em; font-weight: bold; margin-bottom: 4px; color: #1e293b; }
+        .bar-lbl { font-size: 0.8em; margin-top: 6px; color: #475569; font-weight: bold; }
+        .table-box { max-height: 310px; overflow-y: auto; border: 1px solid #e2e8f0; border-radius: 12px; }
+        table { width: 100%; border-collapse: collapse; text-align: center; }
+        th { background: #1e293b; color: white; padding: 10px; position: sticky; top: 0; }
+        td { padding: 9px; border-bottom: 1px solid #e2e8f0; }
+        tr:nth-child(even) { background: #f8fafc; }
+        .diff-pos { color: #16a34a; font-weight: bold; }
+        .diff-neg { color: #dc2626; font-weight: bold; }
+    </style>
+</head>
+<body>
+<div class="app">
+    <h1>📈 סימולטור מעבדה: גדילה ודעיכה מעריכית</h1>
+    <div class="subtitle">בחרו פרמטרים, קפצו שנה אחר שנה וראו כיצד גודל הקפיצה משתנה בכל שלב!</div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label for="initVal">כמות התחלתית (f₀):</label>
+            <input type="number" id="initVal" value="1000" min="1" max="100000" onchange="resetSim()">
+        </div>
+        <div class="control-group">
+            <label for="mode">סוג התהליך:</label>
+            <select id="mode" onchange="resetSim()">
+                <option value="growth">גדילה מעריכית (+)</option>
+                <option value="decay">דעיכה מעריכית (-)</option>
+            </select>
+        </div>
+        <div class="control-group">
+            <label for="percent">אחוז השינוי השנתי (%):</label>
+            <input type="number" id="percent" value="20" min="1" max="99" onchange="resetSim()">
+        </div>
+        <div class="control-group">
+            <label for="years">מספר שנים להדמיה (1–15):</label>
+            <input type="number" id="years" value="6" min="1" max="15" onchange="resetSim()">
+        </div>
+    </div>
+
+    <div class="formula-banner">
+        <span>הנוסחה שנבנתה:</span>
+        <span class="formula-math" id="formulaText">f(t) = 1000 · 1.20^t</span>
+        <span id="qText">מקדם השינוי: q = 1.20</span>
+    </div>
+
+    <div class="actions">
+        <button class="btn-step" id="stepBtn" onclick="nextStep()">קפוץ שנה קדימה (+1) ⏭️</button>
+        <button class="btn-all" onclick="runAll()">הצג את כל השנים בבת אחת ⚡</button>
+        <button class="btn-reset" onclick="resetSim()">איפוס התחלה 🔄</button>
+    </div>
+
+    <div class="visual-area">
+        <div class="chart-box">
+            <div style="font-weight: bold; margin-bottom: 8px; color: #334155;">גרף עמודות (גובה = כמות בכל שנה):</div>
+            <div class="bars" id="barsContainer"></div>
+        </div>
+        <div class="table-box">
+            <table>
+                <thead>
+                    <tr>
+                        <th>שנה (t)</th>
+                        <th>כמות</th>
+                        <th>הקפיצה מהשנה הקודמת</th>
+                    </tr>
+                </thead>
+                <tbody id="tableBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentStep = 0;
+    let historyData = [];
+
+    function getParams() {
+        const f0 = Math.max(1, parseFloat(document.getElementById('initVal').value) || 1000);
+        const mode = document.getElementById('mode').value;
+        const p = Math.min(99, Math.max(1, parseFloat(document.getElementById('percent').value) || 10));
+        const maxYears = Math.min(15, Math.max(1, parseInt(document.getElementById('years').value) || 5));
+        const q = mode === 'growth' ? (1 + p / 100) : (1 - p / 100);
+        return { f0, mode, p, maxYears, q };
+    }
+
+    function resetSim() {
+        const { f0, mode, p, maxYears, q } = getParams();
+        currentStep = 0;
+        historyData = [{ t: 0, val: f0, jump: 0 }];
+        document.getElementById('formulaText').textContent = `f(t) = ${f0} · ${q.toFixed(2)}^t`;
+        document.getElementById('qText').textContent = `מקדם השינוי: q = ${q.toFixed(2)}`;
+        document.getElementById('stepBtn').disabled = false;
+        document.getElementById('stepBtn').textContent = `קפוץ שנה קדימה (שנה 1 מתוך ${maxYears}) ⏭️`;
+        render();
+    }
+
+    function nextStep() {
+        const { f0, maxYears, q } = getParams();
+        if (currentStep >= maxYears) return;
+        currentStep++;
+        const prevVal = historyData[historyData.length - 1].val;
+        const newVal = f0 * Math.pow(q, currentStep);
+        const jump = newVal - prevVal;
+        historyData.push({ t: currentStep, val: newVal, jump: jump });
+
+        if (currentStep >= maxYears) {
+            document.getElementById('stepBtn').disabled = true;
+            document.getElementById('stepBtn').textContent = `הגענו לסוף (${maxYears} שנים) ✅`;
+        } else {
+            document.getElementById('stepBtn').textContent = `קפוץ שנה קדימה (שנה ${currentStep + 1} מתוך ${maxYears}) ⏭️`;
+        }
+        render();
+    }
+
+    function runAll() {
+        const { maxYears } = getParams();
+        while (currentStep < maxYears) {
+            nextStep();
+        }
+    }
+
+    function render() {
+        const { f0, mode, maxYears, q } = getParams();
+        const maxPossible = mode === 'growth' ? f0 * Math.pow(q, maxYears) : f0;
+        const barsContainer = document.getElementById('barsContainer');
+        const tableBody = document.getElementById('tableBody');
+
+        barsContainer.innerHTML = '';
+        tableBody.innerHTML = '';
+
+        historyData.forEach(item => {
+            // Render Bar
+            const pctHeight = Math.max(4, (item.val / maxPossible) * 100);
+            const wrapper = document.createElement('div');
+            wrapper.className = 'bar-wrapper';
+            wrapper.innerHTML = `
+                <div class="bar-val">${item.val.toFixed(1)}</div>
+                <div class="bar ${mode === 'decay' ? 'decay' : ''}" style="height: ${pctHeight}%;"></div>
+                <div class="bar-lbl">t=${item.t}</div>
+            `;
+            barsContainer.appendChild(wrapper);
+
+            // Render Table Row
+            const tr = document.createElement('tr');
+            let jumpHtml = '—';
+            if (item.t > 0) {
+                const sign = item.jump >= 0 ? '+' : '';
+                const cls = item.jump >= 0 ? 'diff-pos' : 'diff-neg';
+                jumpHtml = `<span class="${cls}">${sign}${item.jump.toFixed(2)}</span>`;
+            }
+            tr.innerHTML = `
+                <td><strong>${item.t}</strong></td>
+                <td>${item.val.toFixed(2)}</td>
+                <td>${jumpHtml}</td>
+            `;
+            tableBody.appendChild(tr);
+        });
+    }
+
+    resetSim();
+</script>
+</body>
+</html>
